@@ -1,5 +1,6 @@
 #include "thermo_dial.h"
 #include "thermo_logic.h"
+#include "history_chart.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include <algorithm>
@@ -104,6 +105,7 @@ class DialTile : public tessera::Tile {
     w_ = c.width;
     h_ = c.height;
     tile_ = c.tile;
+    plugin_->remember_heating(c.tile, entity_, c.options["heating"] | "");
     decimal_ = decimal_of(plugin_);
     const int key_h = ui::mm(9), gap = ui::px(4);
     layout_ = layout(w_, h_, c.columns, c.rows, key_h, ui::mm(3) + ui::px(6), true, false);
@@ -347,10 +349,18 @@ class DialTile : public tessera::Tile {
 class DialCard : public tessera::Card {
  public:
   explicit DialCard(ThermoDial *plugin) : plugin_(plugin) {}
+  ~DialCard() override { plugin_->card_gone(this); }
 
   void open(const tessera::CardContext &c) override {
     std::snprintf(entity_, sizeof entity_, "%s", c.entity);
+    std::snprintf(heating_, sizeof heating_, "%s", plugin_->heating_of(c.tile, c.entity));
     decimal_ = decimal_of(plugin_);
+    // Two views on one card, the dial and the chart; Back on the chart returns to the dial.
+    dial_view_ = view(c.parent, c.width, c.height);
+    chart_view_ = view(c.parent, c.width, c.height);
+    lv_obj_add_flag(chart_view_, LV_OBJ_FLAG_HIDDEN);
+    chart_.make(plugin_, chart_view_, c.width, c.height);
+    plugin_->card_here(this);
     // The ring stays this far from the card's edge; the knob reaches a little beyond the ring.
     const int margin = ui::mm(3) + ui::px(6);
     d_ = std::max(1, std::min(c.width, c.height) - 2 * margin);
@@ -358,7 +368,7 @@ class DialCard : public tessera::Card {
     y_ = (c.height - d_) / 2;
     // The ring's width: thick, but never more than a sixth of the dial.
     ring_ = std::min(std::max(ui::mm(5), d_ / 9), d_ / 6);
-    arc_ = lv_arc_create(c.parent);
+    arc_ = lv_arc_create(dial_view_);
     lv_obj_remove_style_all(arc_);
     lv_obj_set_size(arc_, d_, d_);
     lv_obj_set_pos(arc_, x_, y_);
@@ -375,7 +385,32 @@ class DialCard : public tessera::Card {
     lv_obj_add_event_cb(arc_, &DialCard::arc_event, LV_EVENT_VALUE_CHANGED, this);
     lv_obj_add_event_cb(arc_, &DialCard::arc_event, LV_EVENT_RELEASED, this);
     lv_obj_add_event_cb(arc_, &DialCard::arc_event, LV_EVENT_PRESS_LOST, this);
-    make_middle(c.parent);
+    make_middle(dial_view_);
+    // The key that opens the chart, in the top right corner: beside the ring, whose square has nothing in its corners.
+    // Square, with a line chart drawn on it: Tessera's icon set has none.
+    key_w_ = key_h_ = ui::mm(9);
+    key_x_ = c.width - key_w_;
+    key_ = ui::block(dial_view_, theme::TRACK);
+    lv_obj_set_size(key_, key_w_, key_h_);
+    lv_obj_set_pos(key_, key_x_, 0);
+    make_chart_symbol(key_w_);
+  }
+
+  void on_tap() override {
+    if (charting_) return;
+    const tessera::Point at = tessera::tap_point();
+    if (at.x >= key_x_ && at.x < key_x_ + key_w_ && at.y >= 0 && at.y < key_h_) show_chart(true);
+  }
+
+  bool on_back() override {
+    if (!charting_) return false;
+    show_chart(false);
+    return true;
+  }
+
+  void on_message(JsonObjectConst message) {
+    chart_.on_message(message);
+    tessera::refresh();
   }
 
   void on_state(JsonObjectConst data) override {
@@ -386,6 +421,7 @@ class DialCard : public tessera::Card {
   }
 
   void on_tick(uint32_t) override {
+    chart_.tick();
     if (confirm_on_ && expired(millis(), confirm_since_, CONFIRM_MS)) {
       settle();                          // Home Assistant did not follow: back to what it says
       shown_ = reading_.reported;
@@ -393,9 +429,56 @@ class DialCard : public tessera::Card {
     }
   }
 
-  void on_theme() override { apply(); }
+  void on_theme() override {
+    apply();
+    colour_chart_symbol();
+    chart_.theme_changed();
+  }
 
  private:
+  // A see-through layer as large as the card; taps go through it to the card, the ring on it keeps its drags.
+  static lv_obj_t *view(lv_obj_t *parent, int w, int h) {
+    lv_obj_t *o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_pos(o, 0, 0);
+    return o;
+  }
+
+  void show_chart(bool on) {
+    charting_ = on;
+    lv_obj_add_flag(on ? dial_view_ : chart_view_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(on ? chart_view_ : dial_view_, LV_OBJ_FLAG_HIDDEN);
+    if (on) chart_.load(entity_, heating_);
+  }
+
+  // The axes and a rising zig-zag, in the middle half of a key `side` pixels wide.
+  void make_chart_symbol(int side) {
+    const int pad = side / 4, size = side - 2 * pad;
+    auto at = [size](int x, int y) {
+      return lv_point_precise_t{(lv_value_precise_t) (size * x / 100), (lv_value_precise_t) (size * y / 100)};
+    };
+    axes_[0] = at(0, 0), axes_[1] = at(0, 100), axes_[2] = at(100, 100);
+    trend_[0] = at(22, 70), trend_[1] = at(45, 38), trend_[2] = at(66, 56), trend_[3] = at(100, 10);
+    for (int i = 0; i < 2; ++i) {
+      lv_obj_t *line = lv_line_create(key_);
+      lv_obj_remove_style_all(line);
+      lv_obj_remove_flag(line, LV_OBJ_FLAG_CLICKABLE);
+      lv_line_set_points(line, i ? trend_ : axes_, i ? 4 : 3);
+      lv_obj_set_pos(line, pad, pad);
+      lv_obj_set_style_line_width(line, std::max(2, ui::px(3)), 0);
+      lv_obj_set_style_line_rounded(line, true, 0);
+      symbol_[i] = line;
+    }
+    colour_chart_symbol();
+  }
+
+  void colour_chart_symbol() {
+    for (lv_obj_t *line : symbol_) lv_obj_set_style_line_color(line, ui::color(theme::INK), 0);
+  }
+
   // What stands in the middle of the ring, from the top: the target, the temperature now, the state with its icon.
   // The first of these that fits inside the ring (each line within the chord of the inner circle where it stands):
   // everything with the large digits, then smaller faces, then without the state, then without the temperature now.
@@ -562,11 +645,49 @@ class DialCard : public tessera::Card {
   bool pending_active_ = false, dragging_ = false, confirm_on_ = false;
   uint32_t confirm_since_ = 0;
   lv_obj_t *arc_{}, *center_{}, *now_{}, *state_{}, *glyph_{};
+  HistoryChart chart_;
+  char heating_[96]{};
+  bool charting_ = false;
+  int key_x_ = 0, key_w_ = 0, key_h_ = 0;
+  lv_obj_t *dial_view_{}, *chart_view_{}, *key_{}, *symbol_[2]{};
+  lv_point_precise_t axes_[3]{}, trend_[4]{};   // LVGL keeps a pointer to a line's points
 };
 
 void ThermoDial::setup() {
   add_tile("dial", [this]() { return new DialTile(this); });
   add_card("dial", [this]() { return new DialCard(this); });
+}
+
+void ThermoDial::on_message(JsonObjectConst message) {
+  if (card_) card_->on_message(message);
+}
+
+void ThermoDial::card_here(DialCard *card) { card_ = card; }
+
+void ThermoDial::card_gone(DialCard *card) {
+  if (card_ == card) card_ = nullptr;
+}
+
+void ThermoDial::remember_heating(int tile, const char *climate, const char *heating) {
+  Heating *slot = nullptr;
+  for (Heating &h : heating_) {
+    if (h.tile == tile) {
+      slot = &h;
+      break;
+    }
+    if (h.tile < 0 && !slot) slot = &h;
+  }
+  if (!slot) return;
+  slot->tile = tile;
+  std::snprintf(slot->climate, sizeof slot->climate, "%s", climate);
+  std::snprintf(slot->heating, sizeof slot->heating, "%s", heating);
+}
+
+// The signal chosen on this tile, only while the tile still shows the same thermostat; "" for none.
+const char *ThermoDial::heating_of(int tile, const char *climate) const {
+  for (const Heating &h : heating_)
+    if (h.tile == tile && std::string(h.climate) == climate) return h.heating;
+  return "";
 }
 
 void ThermoDial::on_interval(uint32_t now_ms) {

@@ -20,6 +20,26 @@ a card with a dial you drag, like Home Assistant's thermostat card.
   and what the thermostat is doing under it. The ring is amber while heating, blue while cooling and grey when idle or
   off.
 
+## The chart
+
+The chart key on the card (a small line chart, top right) shows the last 24 hours; the back key returns to the dial.
+
+- **Actual** is the thermostat's `current_temperature`, **Target** its `temperature`, both as stepped lines. A break in a
+  line means Home Assistant had no value then (a range thermostat has no single target, so no target line).
+- **Heating** shades the hours the tile's **Heating signal** was on. Choose it in the tile's inspector: a switch, binary
+  sensor or input boolean that is on while the heating runs, such as the boiler's switch. It shows what that entity did,
+  not the thermostat's `hvac_action`. Without it there is no band. When its history cannot be read in full, the legend
+  says so and no band is drawn.
+- The data is asked when the chart opens (and again when it is opened more than a minute later). It does not move by
+  itself while it is open.
+- It needs Home Assistant's recorder, and the logbook for the heating signal.
+
+### What it may read
+
+The chart asks Home Assistant through the Tessera app, with two commands named in the manifest:
+`history/history_during_period` and `logbook/get_events`. The permission is for the command, not for one entity; the
+plugin asks them only for the tile's thermostat and its heating signal.
+
 ## Good to know
 
 - Dragging the dial changes the number only; Home Assistant gets one `climate.set_temperature` when you let go. The

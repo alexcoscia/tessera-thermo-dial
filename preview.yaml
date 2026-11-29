@@ -4,6 +4,7 @@ tiles:
     name: Soggiorno
     entity: climate.soggiorno
     sizes: [2x2, 3x2, 4x4, 1x1, 2x1]
+    options: { heating: switch.caldaia }
   - tile: dial
     name: Camera
     entity: climate.camera
@@ -40,3 +41,79 @@ states:
   climate.garage:
     state: unavailable
     attributes: {}
+
+commands:
+  "history/history_during_period":
+    climate.soggiorno:
+      - { s: heat, lu: "{epoch-86340s}", a: { current_temperature: 19.3, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-84900s}", a: { current_temperature: 19.3, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-83460s}", a: { current_temperature: 19.2, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-82020s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-80580s}", a: { current_temperature: 19.6, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-79140s}", a: { current_temperature: 19.5, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-77700s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-76260s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-74820s}", a: { current_temperature: 19.3, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-73380s}", a: { current_temperature: 19.2, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-71940s}", a: { current_temperature: 19.2, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-70500s}", a: { current_temperature: 19.1, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-69060s}", a: { current_temperature: 19.3, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-67620s}", a: { current_temperature: 19.5, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-66180s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-64740s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-63300s}", a: { current_temperature: 19.3, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-61860s}", a: { current_temperature: 19.2, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-60420s}", a: { current_temperature: 19.1, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-58980s}", a: { current_temperature: 19.1, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-57540s}", a: { current_temperature: 19.0, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-56100s}", a: { current_temperature: 18.9, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-54660s}", a: { current_temperature: 18.9, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-53220s}", a: { current_temperature: 18.8, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-51780s}", a: { current_temperature: 18.7, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-50340s}", a: { current_temperature: 18.7, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-48900s}", a: { current_temperature: 18.6, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-47460s}", a: { current_temperature: 18.5, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-46020s}", a: { current_temperature: 18.4, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-44580s}", a: { current_temperature: 18.4, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-43140s}", a: { current_temperature: 18.3, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-41700s}", a: { current_temperature: 18.2, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-40260s}", a: { current_temperature: 18.2, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-38820s}", a: { current_temperature: 18.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-37380s}", a: { current_temperature: 18.6, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-35940s}", a: { current_temperature: 18.8, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-34500s}", a: { current_temperature: 19.0, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-33060s}", a: { current_temperature: 19.2, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-31620s}", a: { current_temperature: 19.1, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-30180s}", a: { current_temperature: 19.1, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-28740s}", a: { current_temperature: 19.0, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-27300s}", a: { current_temperature: 18.9, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-25860s}", a: { current_temperature: 18.8, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-24420s}", a: { current_temperature: 18.8, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-22980s}", a: { current_temperature: 18.7, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-21540s}", a: { current_temperature: 18.6, temperature: 18.0 } }
+      - { s: heat, lu: "{epoch-20100s}", a: { current_temperature: 18.8, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-18660s}", a: { current_temperature: 19.0, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-17220s}", a: { current_temperature: 19.2, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-15780s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-14340s}", a: { current_temperature: 19.6, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-12900s}", a: { current_temperature: 19.8, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-11460s}", a: { current_temperature: 19.8, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-10020s}", a: { current_temperature: 19.7, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-8580s}", a: { current_temperature: 19.6, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-7140s}", a: { current_temperature: 19.6, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-5700s}", a: { current_temperature: 19.5, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-4260s}", a: { current_temperature: 19.4, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-2820s}", a: { current_temperature: 19.6, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-1380s}", a: { current_temperature: 19.8, temperature: 20.5 } }
+      - { s: heat, lu: "{epoch-1s}", a: { current_temperature: 19.7, temperature: 20.5 } }
+  "logbook/get_events":
+    - { state: "on", when: "{epoch-83520s}" }
+    - { state: "off", when: "{epoch-80640s}" }
+    - { state: "on", when: "{epoch-70200s}" }
+    - { state: "off", when: "{epoch-67680s}" }
+    - { state: "on", when: "{epoch-39600s}" }
+    - { state: "off", when: "{epoch-32040s}" }
+    - { state: "on", when: "{epoch-21600s}" }
+    - { state: "off", when: "{epoch-12960s}" }
+    - { state: "on", when: "{epoch-4320s}" }
+    - { state: "off", when: "{epoch-1080s}" }

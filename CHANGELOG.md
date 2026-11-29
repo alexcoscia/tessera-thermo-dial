@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+- The card has a chart key, a small line chart in the top right corner. It shows the last 24 hours: the temperature
+  and the target as stepped lines, and the hours the heating was on as a shaded band. Back returns to the dial.
+- A new tile option, Heating signal: the entity that is on while the heating runs (a switch, a binary sensor or an input
+  boolean). Without it the chart has the two lines only.
+- New permissions, asked only when the chart opens: `history/history_during_period` and `logbook/get_events`. Builds on
+  plugin API 0.15.
+
 ## 0.3.1
 - A tile two or more cells wide and one high (2x1) shows the - key at the left and the + key at the right, with the
   number between them and under it the temperature now and the state's icon. The name stays above the number only when

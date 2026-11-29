@@ -1,10 +1,107 @@
 #include "../components/thermo_dial/thermo_logic.h"
+#include "../components/thermo_dial/history_logic.h"
+#include <vector>
 #include <cassert>
 #include <cstdio>
 
 using namespace esphome::thermo_dial;
 
+// Finto Home Assistant: le righe del termostato, la risposta tagliata come fa l'app (stessa lunghezza per tutte le liste).
+struct Row { double t; bool attrs; };
+static int fetch_all(const std::vector<Row> &rows, double from, double to, int *requests, int *gaps, bool *aligned) {
+  Pager p;
+  p.begin(from, to);
+  std::vector<double> taken;
+  *requests = *gaps = 0;
+  *aligned = true;
+  while (!p.done() && *requests < 200) {
+    ++*requests;
+    std::vector<double> at, val, id;   // id: la riga vera da cui viene (la prima di una finestra ha l'orario d'inizio)
+    Row first{0, true};
+    for (const Row &r : rows)
+      if (r.t <= p.cursor) first = r;
+    std::vector<Row> win{first};
+    for (const Row &r : rows)
+      if (r.t > p.cursor && r.t < p.span_end) win.push_back(r);
+    for (const Row &r : win) {
+      at.push_back(id.empty() ? p.cursor : r.t);
+      id.push_back(r.t);
+      if (r.attrs) val.push_back(r.t);
+    }
+    auto cut = [](std::vector<double> &v) {
+      if (v.size() <= 96) return;
+      v.resize(96);
+    };
+    cut(at);
+    cut(val);
+    const int n = (int) at.size();
+    const auto verdict = p.judge(n, (int) val.size(), (int) val.size(),
+                                 Pager::split_row(n) > 0 ? at[Pager::split_row(n)] : 0);
+    if (verdict == Pager::Verdict::AGAIN) continue;
+    if (verdict == Pager::Verdict::GAP) ++*gaps;
+    if (verdict == Pager::Verdict::TAKE) {
+      for (int i = 0; i < n; ++i) {
+        if (id[i] != val[i]) *aligned = false;
+        if (taken.empty() || id[i] > taken.back()) taken.push_back(id[i]);
+      }
+    }
+    p.advance();
+  }
+  assert(p.done());
+  return (int) taken.size();
+}
+
+static void history_tests() {
+  assert(iso_utc(0) == "1970-01-01T00:00:00.000Z");
+  assert(iso_utc(1795932000.2504).substr(19) == ".250Z");
+  int requests, gaps;
+  bool aligned;
+  // 119 righe in un giorno (il caso vero): tutte, in poche richieste.
+  std::vector<Row> rows;
+  for (int i = 1; i < 119; ++i) rows.push_back({i * 700.0, true});
+  assert(fetch_all(rows, 0, 86400, &requests, &gaps, &aligned) == 119);
+  assert(aligned && gaps == 0 && requests <= 4);
+  // 400 righe: ancora tutte.
+  rows.clear();
+  for (int i = 1; i < 400; ++i) rows.push_back({i * 200.0, true});
+  assert(fetch_all(rows, 0, 86400, &requests, &gaps, &aligned) == 400);
+  assert(aligned && gaps == 0 && requests <= 16);
+  // Una riga senza attributi in mezzo (non disponibile per un attimo): mai dati disallineati, solo un buco piccolo.
+  rows.clear();
+  for (int i = 1; i < 119; ++i) rows.push_back({i * 700.0, i != 60});
+  const int got = fetch_all(rows, 0, 86400, &requests, &gaps, &aligned);
+  assert(aligned && gaps == 1 && got == 118 && requests <= 16);   // un buco solo, e solo quella riga
+  // Non disponibile per sei ore: il buco non costa decine di richieste.
+  rows = {{3600, true}, {7200, false}, {28800, true}, {30000, true}};
+  fetch_all(rows, 0, 86400, &requests, &gaps, &aligned);
+  assert(aligned && gaps == 1 && requests <= 8);
+
+  Samples s;
+  s.add(0, 195, 200);
+  s.add(10, 195, 200);
+  assert(s.n == 1);
+  s.add(20, NO_TEMP, NO_TEMP);
+  s.add(30, 205, 210);
+  const Axis a = axis_of(s);
+  assert(a.valid && a.lo == 190 && a.hi == 230);
+  assert(!axis_of(Samples{}).valid);
+
+  Switching w;
+  w.start_on = true;
+  w.add(5, true);      // uguale allo stato: non conta
+  w.add(10, false);
+  w.add(50, true);
+  w.add(60, false);
+  w.add(90, true);
+  Band b[8];
+  assert(bands(w, 100, 100, b, 8) == 3);
+  assert(b[0].x == 0 && b[0].w == 10 && b[1].x == 50 && b[1].w == 10 && b[2].x == 90 && b[2].w == 10);
+  bool lost = false;
+  assert(bands(w, 100, 100, b, 2, &lost) == 2 && lost && b[1].w == 10);
+}
+
 int main() {
+  history_tests();
   // Intervallo: valori di HA, passo 0,5.
   Range r = make_range(7, 35, 0.5);
   assert(r.lo == 70 && r.hi == 350 && r.step == 5);

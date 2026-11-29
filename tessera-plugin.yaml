@@ -1,8 +1,8 @@
 # Thermo dial: a tile for a climate entity with - and + keys; a tap opens a card with a draggable dial, like Home Assistant's thermostat card.
 # Every field is explained in docs/MANIFEST.md of tessera-plugins.
 id: thermo_dial
-version: 0.3.1
-api: "0.12"
+version: 0.4.0
+api: "0.15"
 icon: thermometer
 maintainer: alexcoscia
 license: MIT
@@ -11,11 +11,23 @@ topics: [home]
 requires:
   esphome: 2026.6.2
 boards: any
-flash_kb: 6
+flash_kb: 14
 
 permissions:
   # climate.set_temperature is the dial's and the - and + keys' command; climate.set_hvac_mode the mode key's.
   home_assistant_actions: [climate.set_temperature, climate.set_hvac_mode]
+  # The chart of the last 24 hours: the thermostat's history, and the heating signal's history and logbook. Asked only
+  # when a person opens the chart.
+  ha_commands: [history/history_during_period, logbook/get_events]
+
+# A history answer as lists of numbers, so that many more rows fit in one reply.
+answers:
+  - command: history/history_during_period
+    fields:
+      at: { path: "[*][*].lu", as: numbers }
+      now: { path: "[*][*].a.current_temperature", as: numbers }
+      set: { path: "[*][*].a.temperature", as: numbers }
+      first: { path: "[*][0].s" }
 
 cards:
   - { id: dial, name: card_name }
@@ -30,4 +42,8 @@ tiles:
     domains: [climate]
     attributes: [temperature, current_temperature, min_temp, max_temp, target_temp_step, hvac_action, hvac_modes]
     example: tile_example
+    options:
+      # What is on while the heating runs (the boiler's switch, say): the chart shades those hours. Left empty, the
+      # chart has the two temperatures only.
+      - { id: heating, kind: entity, domains: [switch, binary_sensor, input_boolean], label: opt_heating, hint: opt_heating_hint }
     preview: { title: "{name}", value: "{temperature}" }

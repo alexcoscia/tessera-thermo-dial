@@ -16,13 +16,23 @@
     "m_auto": "Auto",
     "m_heat_cool": "Caldo/Freddo",
     "m_dry": "Secco",
-    "m_fan_only": "Ventola"
+    "m_fan_only": "Ventola",
+    "chart_loading": "Carico lo storico...",
+    "chart_error": "Storico non disponibile",
+    "chart_none": "Nessun dato nelle ultime 24 ore",
+    "chart_partial": "Grafico incompleto",
+    "legend_now": "Reale",
+    "legend_set": "Impostata",
+    "legend_heat": "Riscaldamento",
+    "legend_heat_failed": "Riscald. n.d."
   },
   "app": {
     "name": "Quadrante termostato",
     "summary": "Un quadrante da trascinare per impostare un termostato, come quello di Home Assistant.",
     "tile_name": "Quadrante termostato",
     "card_name": "Quadrante termostato",
-    "tile_example": "Soggiorno 21,0°"
+    "tile_example": "Soggiorno 21,0°",
+    "opt_heating": "Segnale riscaldamento",
+    "opt_heating_hint": "Acceso quando scalda: colora le fasce nel grafico."
   }
 }

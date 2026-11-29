@@ -16,13 +16,23 @@
     "m_auto": "Auto",
     "m_heat_cool": "Heat/Cool",
     "m_dry": "Dry",
-    "m_fan_only": "Fan"
+    "m_fan_only": "Fan",
+    "chart_loading": "Loading history...",
+    "chart_error": "History unavailable",
+    "chart_none": "No data in the last 24 hours",
+    "chart_partial": "Chart incomplete",
+    "legend_now": "Actual",
+    "legend_set": "Target",
+    "legend_heat": "Heating",
+    "legend_heat_failed": "Heating n/a"
   },
   "app": {
     "name": "Thermo dial",
     "summary": "A dial you drag to set a thermostat, like Home Assistant's own.",
     "tile_name": "Thermo dial",
     "card_name": "Thermo dial",
-    "tile_example": "Living room 21.0°"
+    "tile_example": "Living room 21.0°",
+    "opt_heating": "Heating signal",
+    "opt_heating_hint": "On while heating: shades those hours on the chart."
   }
 }
